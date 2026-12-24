@@ -1,0 +1,23 @@
+interface fw
+ip address 192.168.5.1/30
+ip nat inside
+ip ospf authentication message-digest
+ip ospf message-digest-key 1 md5 P@ssw0rd
+exit
+port ge0
+service-instance ISP
+encapsulation untagged
+connect ip interface isp
+exit
+exit
+port ge1
+service-instance FW
+encapsulation untagged
+connect ip interface fw
+exit
+exit
+ip route 0.0.0.0/0 172.16.2.1
+ip nat pool BR-FW 192.168.5.1-192.168.5.2
+ip nat pool BR-SRV 192.168.4.1-192.168.4.14
+ip nat source dynamic inside-to-outside pool BR-FW overload interface isp
+ip nat source dynamic inside-to-outside pool BR-SRV overload interface isp
