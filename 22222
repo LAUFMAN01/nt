@@ -1,0 +1,57 @@
+enable
+configure terminal
+hostname br-rtr
+ip domain-name au-team.irpo
+ip name-server 192.168.100.2
+ntp timezone utc+3
+username net_admin
+password P@ssw0rd
+role admin
+activate
+exit
+interface isp
+ip address 172.16.2.2/28
+ip nat outside
+exit
+interface fw
+ip address 192.168.5.1/30
+ip nat inside
+ip ospf authentication message-digest
+ip ospf message-digest-key 1 md5 P@ssw0rd
+exit
+port ge0
+service-instance ISP
+encapsulation untagged
+connect ip interface isp
+exit
+exit
+port ge1
+service-instance FW
+encapsulation untagged
+connect ip interface fw
+exit
+exit
+ip route 0.0.0.0/0 172.16.2.1
+ip nat pool BR-FW 192.168.5.1-192.168.5.2
+ip nat pool BR-SRV 192.168.4.1-192.168.4.14
+ip nat source dynamic inside-to-outside pool BR-FW overload interface isp
+ip nat source dynamic inside-to-outside pool BR-SRV overload interface isp
+interface tunnel.0
+description GRE-BR-HQ
+ip address 10.10.1.2/30
+ip mtu 1400
+ip tunnel 172.16.2.2 172.16.1.2 mode gre
+ip ospf network point-to-point
+ip ospf authentication message-digest
+ip ospf message-digest-key 1 md5 P@ssw0rd
+exit
+router ospf 1
+ospf router-id 10.10.1.2
+passive-interface default
+no passive-interface tunnel.0
+no passive-interface fw
+network 10.10.1.0/30 area 0
+network 192.168.5.0/30 area 0
+exit
+end
+write memory
