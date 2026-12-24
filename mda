@@ -1,0 +1,14 @@
+dnf install -y mdadm parted nfs-utils
+mdadm --create /dev/md0 --level=0 --raid-devices=2 /dev/sdb /dev/sdc --run
+mdadm --detail --scan > /etc/mdadm.conf
+parted -s /dev/md0 mklabel gpt mkpart primary ext4 0% 100%
+udevadm settle
+mkfs.ext4 -F /dev/md0p1
+mkdir -p /raid
+echo "UUID=$(blkid -s UUID -o value /dev/md0p1) /raid ext4 defaults 0 0" >> /etc/fstab
+systemctl daemon-reload && mount -a
+dracut -f
+mkdir -p /raid/nfs && chmod 777 /raid/nfs
+echo "/raid/nfs 192.168.200.0/28(rw,sync,no_subtree_check,no_root_squash)" > /etc/exports
+systemctl enable --now nfs-server
+exportfs -arv
